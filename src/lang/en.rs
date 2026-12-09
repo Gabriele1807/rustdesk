@@ -296,5 +296,11 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("wayland-drm-tip", "For unattended access on Wayland, try DRM screen capture, or use X11 if it does not work."),
         ("login-wayland-drm-tip", "To access the Wayland login screen, try DRM screen capture or switch it to X11."),
         ("unicode-input-tip", "Capture Unicode text sent by tools such as KeePassXC Auto-Type. Requires input source 1."),
+        ("background-session-guide-tip", "These settings keep a remote session connected while RustDesk is in the background. Check them once on this phone."),
+        ("background-session-notifications-tip", "The notification shows the active session and lets you reopen or disconnect it."),
+        ("background-session-battery-tip", "Without this exemption, Android may suspend the session when the screen is off."),
+        ("background-session-app-launch-tip", "On Honor and Huawei phones: Settings > Battery > App launch > RustDesk. Turn off “Manage automatically”, then turn on Auto-launch, Secondary launch and Run in background."),
+        ("background-session-recents-tip", "Swiping RustDesk away from the recent apps closes the session. Lock it in the recent apps view so it is not closed by mistake."),
+        ("background-session-invite-tip", "To keep this session connected in the background, RustDesk needs to ignore battery optimizations. The guide shows how."),
     ].iter().cloned().collect();
 }

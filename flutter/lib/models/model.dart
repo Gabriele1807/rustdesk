@@ -41,6 +41,7 @@ import 'package:vector_math/vector_math.dart' show Vector2;
 import '../common.dart';
 import '../utils/image.dart' as img;
 import '../common/widgets/dialog.dart';
+import '../mobile/background_session.dart';
 import 'input_model.dart';
 import 'platform_model.dart';
 import 'package:flutter_hbb/utils/scale.dart';
@@ -905,6 +906,7 @@ class FfiModel with ChangeNotifier {
       _androidDocumentPickerInterruptedConnection = true;
       return;
     }
+    BackgroundSession.onMsgBox(sessionId, evt);
 
     // Disable relative mouse mode on any error-type message to ensure cursor is released.
     // This includes connection errors, session-ending messages, elevation errors, etc.
@@ -1456,6 +1458,7 @@ class FfiModel with ChangeNotifier {
             () => parent.target?._applyPendingMonitorRestore());
       }
       if (displays.isNotEmpty) {
+        if (!isCache) BackgroundSession.onConnected(sessionId);
         _reconnects = 1;
         _offlineReconnectStartTime = null;
         resetRestartReconnectState();

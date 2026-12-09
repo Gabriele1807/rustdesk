@@ -20,6 +20,7 @@ import '../../models/platform_model.dart';
 import '../widgets/deploy_dialog.dart';
 import '../../models/shortcut_model.dart';
 import '../widgets/dialog.dart';
+import 'background_session_guide_page.dart';
 import 'home_page.dart';
 import 'mobile_keyboard_shortcuts_page.dart';
 import 'scan_page.dart';
@@ -963,6 +964,16 @@ class _SettingsState extends State<SettingsPage> with WidgetsBindingObserver {
                   _preventSleepWhileConnected = v;
                 });
               },
+            ),
+          if (isAndroid && !incomingOnly)
+            SettingsTile.navigation(
+              leading: Icon(Icons.phonelink_lock_outlined),
+              title: Text(translate('Background session')),
+              trailing: Icon(Icons.arrow_forward_ios),
+              onPressed: (context) => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                      builder: (_) => const BackgroundSessionGuidePage())),
             ),
         ]),
         if (isAndroid)

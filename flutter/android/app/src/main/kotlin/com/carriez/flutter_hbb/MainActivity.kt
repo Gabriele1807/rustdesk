@@ -265,6 +265,7 @@ class MainActivity : FlutterActivity() {
         // which must not tear down a live session.
         if (isFinishing) {
             FFI.closeAllSessions()
+            SessionKeepAliveService.onAllSessionsClosed()
         }
         mainService?.let {
             unbindService(serviceConnection)
@@ -673,6 +674,30 @@ class MainActivity : FlutterActivity() {
                 }
                 "on_voice_call_closed" -> {
                     onVoiceCallClosed()
+                }
+                "client_session_start" -> {
+                    val sessionId = call.argument<String>("session_id")
+                    val peerId = call.argument<String>("peer_id")
+                    val name = call.argument<String>("name")
+                    if (sessionId != null && peerId != null && name != null) {
+                        SessionKeepAliveService.onSessionStart(this, sessionId, peerId, name)
+                        result.success(true)
+                    } else {
+                        result.success(false)
+                    }
+                }
+                "client_session_stop" -> {
+                    (call.arguments as? String)?.let { SessionKeepAliveService.onSessionStop(it) }
+                    result.success(true)
+                }
+                "client_session_take_orphan" -> {
+                    result.success(SessionKeepAliveService.takeOrphan())
+                }
+                "open_battery_optimization_settings" -> {
+                    result.success(BackgroundSessionSettings.openBatteryOptimizationSettings(this))
+                }
+                "open_vendor_autostart_settings" -> {
+                    result.success(BackgroundSessionSettings.openVendorAutostartSettings(this))
                 }
                 else -> {
                     result.error("-1", "No such method", null)

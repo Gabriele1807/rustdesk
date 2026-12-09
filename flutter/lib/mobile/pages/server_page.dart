@@ -14,6 +14,7 @@ import '../../consts.dart';
 import '../../models/platform_model.dart';
 import '../../models/server_model.dart';
 import '../../utils/android_documents.dart';
+import '../background_session.dart';
 import 'home_page.dart';
 
 class ServerPage extends StatefulWidget implements PageShape {
@@ -970,6 +971,12 @@ void androidChannelInit() {
             AndroidPermissionManager.complete(type, result);
             break;
           }
+        case "on_client_session_closed":
+          BackgroundSession.onSessionClosedNatively();
+          break;
+        case "on_client_network_changed":
+          BackgroundSession.onNetworkChanged(arguments["available"] == true);
+          break;
         case "on_media_projection_canceled":
           {
             gFFI.serverModel.stopService();
