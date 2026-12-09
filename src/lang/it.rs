@@ -848,5 +848,17 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("background-session-invite-tip", "Per tenere connessa questa sessione in background, RustDesk deve ignorare le ottimizzazioni della batteria. La guida spiega come."),
         ("Open guide", "Apri guida"),
         ("Later", "Più tardi"),
+        ("Online", "Online"),
+        ("Offline", "Offline"),
+        ("In session", "In sessione"),
+        ("Removed from address book", "Rimosso dalla rubrica"),
+        ("Choose devices", "Scegli i dispositivi"),
+        ("Open RustDesk first", "Apri prima RustDesk"),
+        ("Add shortcut", "Aggiungi collegamento"),
+        ("Remove from widget", "Rimuovi dal widget"),
+        ("Status not updated", "Stato non aggiornato"),
+        ("Up to 2 devices per widget", "Al massimo 2 dispositivi per widget"),
+        ("Session open", "Sessione aperta"),
+        ("Done", "Fine"),
    ].iter().cloned().collect();
 }

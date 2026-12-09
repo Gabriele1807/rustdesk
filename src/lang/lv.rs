@@ -848,5 +848,17 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("background-session-invite-tip", ""),
         ("Open guide", ""),
         ("Later", ""),
+        ("Online", ""),
+        ("Offline", ""),
+        ("In session", ""),
+        ("Removed from address book", ""),
+        ("Choose devices", ""),
+        ("Open RustDesk first", ""),
+        ("Add shortcut", ""),
+        ("Remove from widget", ""),
+        ("Status not updated", ""),
+        ("Up to 2 devices per widget", ""),
+        ("Session open", ""),
+        ("Done", ""),
     ].iter().cloned().collect();
 }

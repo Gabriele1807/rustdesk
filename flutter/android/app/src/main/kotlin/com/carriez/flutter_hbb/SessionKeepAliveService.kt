@@ -37,17 +37,25 @@ data class ClientSessionEntry(
 object ClientSessionRegistry {
     private val entries = LinkedHashMap<String, ClientSessionEntry>()
 
+    // Called after every change; the devices widget follows the open session.
+    var onChanged: (() -> Unit)? = null
+
     fun get(sessionId: String): ClientSessionEntry? = entries[sessionId]
 
     fun put(entry: ClientSessionEntry) {
         entries[entry.sessionId] = entry
+        onChanged?.invoke()
     }
 
-    fun remove(sessionId: String): ClientSessionEntry? = entries.remove(sessionId)
+    fun remove(sessionId: String): ClientSessionEntry? =
+        entries.remove(sessionId).also { onChanged?.invoke() }
 
     fun latest(): ClientSessionEntry? = entries.values.lastOrNull()
 
-    fun clear() = entries.clear()
+    fun clear() {
+        entries.clear()
+        onChanged?.invoke()
+    }
 }
 
 // System pages the background-session guide links to.
