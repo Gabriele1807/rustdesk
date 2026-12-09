@@ -106,6 +106,13 @@ class _RemotePageState extends State<RemotePage> with WidgetsBindingObserver {
   final FocusNode _physicalFocusNode = FocusNode();
   var _showEdit = false; // use soft keyboard
   final _composerController = TextEditingController();
+  late final ComposerDraft _composerDraft = ComposerDraft(
+    _composerController,
+    load: () => gFFI.invokeMethodWithResult<String>(
+        'composer_draft_get', widget.id),
+    save: (text) => gFFI
+        .invokeMethod('composer_draft_set', {'id': widget.id, 'text': text}),
+  );
 
   Worker? _waylandKeyboardGateWorker;
   bool _waylandKeyboardGateInitialized = false;
@@ -134,6 +141,7 @@ class _RemotePageState extends State<RemotePage> with WidgetsBindingObserver {
       forceRelay: widget.forceRelay,
     );
     BackgroundSession.onSessionStart(sessionId, widget.id);
+    if (isAndroid) _composerDraft.restore();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       SystemChrome.setEnabledSystemUIMode(SystemUiMode.manual, overlays: []);
       gFFI.dialogManager
@@ -210,6 +218,7 @@ class _RemotePageState extends State<RemotePage> with WidgetsBindingObserver {
     await gFFI.invokeMethod("enable_soft_keyboard", true);
     _mobileFocusNode.dispose();
     _physicalFocusNode.dispose();
+    if (isAndroid) _composerDraft.dispose();
     _composerController.dispose();
     clearWaylandKeyboardPromptSuppressedForConnection(sessionId.toString());
     _waylandKeyboardGateWorker?.dispose();
@@ -232,6 +241,7 @@ class _RemotePageState extends State<RemotePage> with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     BackgroundSession.onLifecycleChanged(state);
+    if (isAndroid && state == AppLifecycleState.paused) _composerDraft.flush();
     if (state == AppLifecycleState.resumed) {
       trySyncClipboard();
     }
@@ -499,17 +509,37 @@ class _RemotePageState extends State<RemotePage> with WidgetsBindingObserver {
     await showTextComposer(
       context,
       controller: _composerController,
+      toolbar: KeyHelpTools(
+          keyboardIsVisible: true, showGestureHelp: false, inSheet: true),
       send: (text) async {
-        if (!inputModel.keyboardInputAllowed) return false;
+        if (!inputModel.keyboardInputAllowed ||
+            !inputModel.keyboardPerm ||
+            inputModel.isViewCamera ||
+            !BackgroundSession.isConnected) {
+          return false;
+        }
+        inputModel.ctrl = false;
+        inputModel.alt = false;
+        inputModel.shift = false;
+        inputModel.command = false;
         await sendComposerText(
           text,
           sendString: (s) =>
               bind.sessionInputString(sessionId: sessionId, value: s),
-          sendEnter: () => inputModel.inputKey('VK_RETURN'),
+          sendEnter: () => bind.sessionInputKey(
+              sessionId: sessionId,
+              name: 'VK_RETURN',
+              down: false,
+              press: true,
+              alt: false,
+              ctrl: false,
+              shift: false,
+              command: false),
         );
         return true;
       },
     );
+    _composerDraft.flush();
     if (mounted && wasEditing) _openKeyboardUnlocked();
   }
 
@@ -1046,11 +1076,17 @@ class KeyHelpTools extends StatefulWidget {
   final bool keyboardIsVisible;
   final bool showGestureHelp;
 
+  /// Inside the text composer sheet: the cursor model keeps following the
+  /// bar of the page.
+  final bool inSheet;
+
   /// need to show by external request, etc [keyboardIsVisible] or [changeTouchMode]
   bool get requestShow => keyboardIsVisible || showGestureHelp;
 
   KeyHelpTools(
-      {required this.keyboardIsVisible, required this.showGestureHelp});
+      {required this.keyboardIsVisible,
+      required this.showGestureHelp,
+      this.inSheet = false});
 
   @override
   State<KeyHelpTools> createState() => _KeyHelpToolsState();
@@ -1087,6 +1123,7 @@ class _KeyHelpToolsState extends State<KeyHelpTools> {
   }
 
   _updateRect() {
+    if (widget.inSheet) return;
     RenderObject? renderObject = _key.currentContext?.findRenderObject();
     if (renderObject == null) {
       return;

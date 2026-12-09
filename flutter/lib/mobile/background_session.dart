@@ -29,6 +29,8 @@ class BackgroundSession {
 
   static bool get hasOpenSession => _sessionId != null;
 
+  static bool get isConnected => _connected && !_linkDown;
+
   static void onSessionStart(SessionID sessionId, String peerId) {
     if (!isAndroid) return;
     _sessionId = sessionId;

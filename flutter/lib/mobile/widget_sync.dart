@@ -25,11 +25,12 @@ const _kLabelKeys = [
   'Done',
 ];
 
-/// Snapshot of the known devices (recent and favorite) for the Android home
-/// screen widget. `online` maps a peer id to the time of its last known state.
+/// Snapshot of the known devices (recent, favorite and address book) for the
+/// Android home screen widget. `online` maps a peer id to the time of its last known state.
 Map<String, dynamic> buildWidgetSnapshot({
   required List<Peer> recent,
   required List<Peer> fav,
+  List<Peer> addressBook = const [],
   required Map<String, bool> online,
   required Map<String, int> onlineTs,
   required int now,
@@ -37,7 +38,7 @@ Map<String, dynamic> buildWidgetSnapshot({
 }) {
   final seen = <String>{};
   final peers = <Map<String, dynamic>>[];
-  for (final peer in [...recent, ...fav]) {
+  for (final peer in [...recent, ...fav, ...addressBook]) {
     if (peer.id.isEmpty || !seen.add(peer.id)) continue;
     peers.add({
       'id': peer.id,
@@ -119,7 +120,7 @@ class WidgetSync with WidgetsBindingObserver {
           .map((p) => Peer.fromJson(p as Map<String, dynamic>))
           .toList();
     } catch (e) {
-      debugPrint('widget_sync peers: $e');
+      debugPrint('widget_sync peers: ${e.runtimeType}');
       return [];
     }
   }
@@ -133,6 +134,7 @@ class WidgetSync with WidgetsBindingObserver {
     final snapshot = buildWidgetSnapshot(
       recent: recent,
       fav: fav,
+      addressBook: gFFI.abModel.allPeers(),
       online: _online,
       onlineTs: _onlineTs,
       now: DateTime.now().millisecondsSinceEpoch,

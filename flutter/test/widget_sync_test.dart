@@ -37,4 +37,19 @@ void main() {
     expect(peers[1]['online'], false);
     expect(peers[1]['onlineTs'], 0);
   });
+
+  test('address book devices are part of the snapshot', () {
+    final snapshot = buildWidgetSnapshot(
+      recent: [_peer('111')],
+      fav: [],
+      addressBook: [_peer('111'), _peer('444', alias: 'Ufficio')],
+      online: {},
+      onlineTs: {},
+      now: 5,
+      translateLabel: (k) => k,
+    );
+    final peers = snapshot['peers'] as List;
+    expect(peers.map((p) => p['id']), ['111', '444']);
+    expect(peers[1]['name'], 'Ufficio');
+  });
 }
