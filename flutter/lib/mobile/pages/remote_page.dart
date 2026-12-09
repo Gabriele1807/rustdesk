@@ -25,6 +25,7 @@ import '../../models/shortcut_model.dart';
 import '../../utils/image.dart';
 import '../widgets/dialog.dart';
 import '../background_session.dart';
+import '../widgets/text_composer.dart';
 import '../widgets/custom_scale_widget.dart';
 
 final initText = '1' * 1024;
@@ -104,6 +105,7 @@ class _RemotePageState extends State<RemotePage> with WidgetsBindingObserver {
   final FocusNode _mobileFocusNode = FocusNode();
   final FocusNode _physicalFocusNode = FocusNode();
   var _showEdit = false; // use soft keyboard
+  final _composerController = TextEditingController();
 
   Worker? _waylandKeyboardGateWorker;
   bool _waylandKeyboardGateInitialized = false;
@@ -208,6 +210,7 @@ class _RemotePageState extends State<RemotePage> with WidgetsBindingObserver {
     await gFFI.invokeMethod("enable_soft_keyboard", true);
     _mobileFocusNode.dispose();
     _physicalFocusNode.dispose();
+    _composerController.dispose();
     clearWaylandKeyboardPromptSuppressedForConnection(sessionId.toString());
     _waylandKeyboardGateWorker?.dispose();
     inputModel.keyboardInputAllowed = true;
@@ -486,6 +489,44 @@ class _RemotePageState extends State<RemotePage> with WidgetsBindingObserver {
     });
   }
 
+  Future<void> _openComposer() async {
+    final wasEditing = _showEdit;
+    _timer?.cancel();
+    _mobileFocusNode.unfocus();
+    setState(() => _showEdit = false);
+    await gFFI.invokeMethod("enable_soft_keyboard", true);
+    if (!mounted) return;
+    await showTextComposer(
+      context,
+      controller: _composerController,
+      send: (text) async {
+        if (!inputModel.keyboardInputAllowed) return false;
+        await sendComposerText(
+          text,
+          sendString: (s) =>
+              bind.sessionInputString(sessionId: sessionId, value: s),
+          sendEnter: () => inputModel.inputKey('VK_RETURN'),
+        );
+        return true;
+      },
+    );
+    if (mounted && wasEditing) _openKeyboardUnlocked();
+  }
+
+  Widget _keyboardButton() => isAndroid
+      ? PopupMenuButton<String>(
+          icon: const Icon(Icons.keyboard, color: Colors.white),
+          onSelected: (v) => v == 'composer' ? _openComposer() : openKeyboard(),
+          itemBuilder: (_) => const [
+            PopupMenuItem(value: 'keyboard', child: Text('Tastiera')),
+            PopupMenuItem(value: 'composer', child: Text('Composer')),
+          ],
+        )
+      : IconButton(
+          color: Colors.white,
+          icon: Icon(Icons.keyboard),
+          onPressed: openKeyboard);
+
   Widget _bottomWidget() => _showGestureHelp
       ? getGestureHelp()
       : (_showBar && gFFI.ffiModel.pi.displays.isNotEmpty
@@ -653,10 +694,7 @@ class _RemotePageState extends State<RemotePage> with WidgetsBindingObserver {
                               )
                             ]
                           : [
-                              IconButton(
-                                  color: Colors.white,
-                                  icon: Icon(Icons.keyboard),
-                                  onPressed: openKeyboard),
+                              _keyboardButton(),
                               if (bind.mainGetBuildinOption(
                                       key: kOptionHideToolbarKeyboardSettings) !=
                                   'Y')
