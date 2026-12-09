@@ -105,6 +105,8 @@ class SessionKeepAliveService : Service() {
         private const val OPEN_REQUEST_CODE = 1
         private const val DISCONNECT_REQUEST_CODE = 2
         private const val ACTION_DISCONNECT = "disconnect_client_session"
+        private const val REPOST_REQUEST_CODE = 3
+        private const val ACTION_REPOST = "repost_client_session_notification"
         private var instance: SessionKeepAliveService? = null
 
         fun onSessionStart(context: Context, sessionId: String, peerId: String, displayName: String) {
@@ -208,6 +210,18 @@ class SessionKeepAliveService : Service() {
             MainActivity.flutterMethodChannel?.invokeMethod("on_client_session_closed", null)
             return START_NOT_STICKY
         }
+        if (intent?.action == ACTION_REPOST) {
+            // Since Android 14 the user can dismiss even an ongoing foreground
+            // service notification: show it again while a session is open.
+            val entry = ClientSessionRegistry.latest()
+            if (entry != null) {
+                (getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager)
+                    .notify(NOTIFY_ID, buildNotification(entry))
+            } else {
+                stopIfIdle()
+            }
+            return START_NOT_STICKY
+        }
         val entry = ClientSessionRegistry.latest()
         // A start from startForegroundService() must reach startForeground()
         // even if the session already ended, otherwise the system kills the app.
@@ -282,6 +296,17 @@ class SessionKeepAliveService : Service() {
         } else {
             PendingIntent.getService(this, DISCONNECT_REQUEST_CODE, disconnectIntent, PendingIntent.FLAG_UPDATE_CURRENT)
         }
+        val repostIntent = Intent(this, SessionKeepAliveService::class.java).apply {
+            action = ACTION_REPOST
+        }
+        val repostPendingIntent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            PendingIntent.getService(
+                this, REPOST_REQUEST_CODE, repostIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+        } else {
+            PendingIntent.getService(this, REPOST_REQUEST_CODE, repostIntent, PendingIntent.FLAG_UPDATE_CURRENT)
+        }
         val builder = NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.mipmap.ic_stat_logo)
             .setColor(ContextCompat.getColor(this, R.color.primary))
@@ -290,6 +315,7 @@ class SessionKeepAliveService : Service() {
             .setContentIntent(openIntent)
             .addAction(0, translate("Open session"), openIntent)
             .addAction(0, translate("Disconnect"), disconnectPendingIntent)
+            .setDeleteIntent(repostPendingIntent)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setPriority(NotificationCompat.PRIORITY_LOW)
