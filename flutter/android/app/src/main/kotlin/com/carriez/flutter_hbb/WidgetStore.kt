@@ -3,9 +3,11 @@ package com.carriez.flutter_hbb
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Context
+import android.content.Intent
 import androidx.glance.appwidget.updateAll
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
@@ -52,11 +54,27 @@ object WidgetStore {
         }
     }
 
+    // Read inside the composition: `updateAll` only reruns `provideGlance` when
+    // no session of the widget is alive, a live one keeps its first content.
+    val revision = MutableStateFlow(0L)
+
     fun requestUpdate(context: Context) {
+        revision.value++
         val app = context.applicationContext
         CoroutineScope(Dispatchers.Default).launch {
             runCatching { PeersWidget().updateAll(app) }
         }
+    }
+
+    // Also asks the receiver, for a widget Glance has not rendered yet.
+    fun requestUpdate(context: Context, appWidgetId: Int) {
+        requestUpdate(context)
+        val app = context.applicationContext
+        app.sendBroadcast(
+            Intent(AppWidgetManager.ACTION_APPWIDGET_UPDATE)
+                .setComponent(ComponentName(app, PeersWidgetReceiver::class.java))
+                .putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, intArrayOf(appWidgetId))
+        )
     }
 
     fun snapshot(context: Context): WidgetSnapshot {

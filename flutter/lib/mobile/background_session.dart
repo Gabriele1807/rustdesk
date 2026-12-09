@@ -27,6 +27,8 @@ class BackgroundSession {
   static Timer? _retryTimer;
   static int _retryDelaySecs = _kFirstRetryDelaySecs;
 
+  static bool get hasOpenSession => _sessionId != null;
+
   static void onSessionStart(SessionID sessionId, String peerId) {
     if (!isAndroid) return;
     _sessionId = sessionId;

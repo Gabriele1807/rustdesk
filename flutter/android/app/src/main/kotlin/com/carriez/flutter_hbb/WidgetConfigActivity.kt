@@ -79,7 +79,7 @@ class WidgetConfigActivity : ComponentActivity() {
             candidates.firstOrNull { it.id == id }?.let { WidgetSelection(it.id, it.name, it.platform) }
         }
         WidgetStore.saveSelection(this, appWidgetId, list)
-        WidgetStore.requestUpdate(this)
+        WidgetStore.requestUpdate(this, appWidgetId)
         setResult(Activity.RESULT_OK, Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId))
         finish()
     }

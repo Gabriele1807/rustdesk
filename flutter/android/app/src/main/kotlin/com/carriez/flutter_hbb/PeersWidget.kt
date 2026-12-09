@@ -6,6 +6,9 @@ import android.net.Uri
 import android.os.Build
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
@@ -82,8 +85,11 @@ class PeersWidget : GlanceAppWidget() {
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val appWidgetId = GlanceAppWidgetManager(context).getAppWidgetId(id)
-        val model = buildModel(context, appWidgetId)
-        provideContent { Content(model) }
+        provideContent {
+            val revision by WidgetStore.revision.collectAsState()
+            val model = remember(revision) { buildModel(context, appWidgetId) }
+            Content(model)
+        }
     }
 
     private fun buildModel(context: Context, appWidgetId: Int): WidgetModel {
